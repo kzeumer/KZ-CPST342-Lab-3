@@ -98,9 +98,54 @@ app.post('/delete_item', async (req, res, next) => {
   }
 });
 
-// TODO (Lab 3 - Step 4): add your update route(s) here.
+// Display the edit page for a grocery item
+app.get('/edit_item/:id', async (req, res, next) => {
+  try {
+    const itemID = parseId(req.params.id);
 
-/* ---------------------- Error handling ---------------------- */
+    if (!itemID) {
+      return res.status(400).send('Invalid item selected.');
+    }
+
+    const item = await dbOperations.getItemById(itemID);
+
+    if (!item) {
+      return res.status(404).send('Item not found.');
+    }
+
+    res.render('edit', { item });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Update an existing grocery item
+app.post('/update_item', async (req, res, next) => {
+  try {
+    const itemID = parseId(req.body.itemID);
+    const { errors, item } = validateItem(req.body);
+
+    if (!itemID) {
+      return res.status(400).send('Invalid item selected.');
+    }
+
+    if (errors.length) {
+      return res.status(400).send(errors.join(' '));
+    }
+
+    const result = await dbOperations.updateItem(
+      itemID, item.item_name, item.item_count
+    );
+
+    if (result.changes === 0) {
+      return res.status(404).send('Item not found.');
+    }
+
+    res.redirect('/');
+  } catch (err) {
+    next(err);
+  }
+});
 
 // 404 - no route matched
 app.use((req, res) => {
